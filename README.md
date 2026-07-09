@@ -1,8 +1,9 @@
 # Bun 1.4.0 `AsyncLocalStorage` regression
 
 Bun **1.4.0** silently drops the active `AsyncLocalStorage` store across promise `.then()`
-continuations under concurrent async work. `als.getStore()` starts returning `undefined`
-inside code that is still logically running within `als.run(store, fn)`.
+continuations. `als.getStore()` starts returning `undefined` inside code that is still
+logically running within `als.run(store, fn)` — and once it happens, it happens to every
+`als.run()` chain in the process from then on.
 
 Bun **1.3.14** and Node.js (v24 checked) both behave correctly on the identical scripts.
 
@@ -25,7 +26,7 @@ and it asserts every scoped chain still sees its own store.
 
 ```
 Bun 1.3.14 -> PASS: all 3200 scoped renders kept their context
-Bun 1.4.0  -> FAIL: ~3000/3200 scoped renders LOST their AsyncLocalStorage context
+Bun 1.4.0  -> FAIL: 3200/3200 scoped renders LOST their AsyncLocalStorage context
 ```
 
 ### Trigger conditions

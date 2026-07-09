@@ -46,9 +46,9 @@ function renderOnce() {
 }
 
 let stop = false;
-// UN-scoped concurrent renders, like a fire-and-forget background task
-// (`void warmImagePlaceholder`). Not required to trigger the bug — they just
-// generate promise-reaction volume so the cliff is hit early and reliably.
+// UN-scoped concurrent renders, like a fire-and-forget background task.
+// Not required to trigger the bug — they just generate promise-reaction
+// volume so the cliff is hit early and reliably.
 async function churn() {
   while (!stop) {
     await renderOnce();
@@ -68,9 +68,14 @@ async function scoped(i) {
 
 console.log('bun', process.versions.bun);
 const bg = Array.from({ length: 16 }, churn);
-// Warmup: let the concurrent scoped + un-scoped chains interleave before measuring.
-for (let round = 0; round < 30; round++) {
-  await Promise.all(Array.from({ length: 16 }, () => als.run({ v: -1 }, renderOnce)));
+// Warmup: probe until the one-way cliff is crossed (a probe loses its store), so
+// the measured section below fails deterministically on affected versions. On a
+// healthy runtime (1.3.14 / Node) no probe ever loses its store, the budget just
+// runs out, and the measured section PASSes.
+let cliffed = false;
+for (let round = 0; round < 2000 && !cliffed; round++) {
+  const stores = await Promise.all(Array.from({ length: 16 }, () => als.run({ v: -1 }, renderOnce)));
+  cliffed = stores.some((s) => !s || s.v !== -1);
 }
 for (let round = 0; round < 200; round++) {
   await Promise.all(Array.from({ length: 16 }, (_, k) => scoped(round * 16 + k)));

@@ -35,8 +35,9 @@ const App = (await import('./App.svelte')).default as unknown as Parameters<type
 const svelteVersion = (await import('svelte/package.json')).default.version;
 console.log(`bun ${Bun.version} | svelte ${svelteVersion}`);
 
-// Background renders with no surrounding context — the concurrent async work that
-// makes Bun 1.4.0 bleed the render-context store into the measured renders.
+// Background renders with no surrounding context — concurrent async work that
+// makes Bun 1.4.0 drop the render-context store in the measured renders
+// quickly and reliably.
 let stop = false;
 async function churn() {
   while (!stop) {
